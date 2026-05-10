@@ -1,0 +1,22 @@
+User-agent: *
+Allow: /
+
+# Disallow admin and system directories
+Disallow: /admin/
+Disallow: /includes/
+Disallow: /database/
+Disallow: /logs/
+Disallow: /vendor/
+Disallow: /tests/
+
+# Disallow sensitive files
+Disallow: /config.php
+Disallow: /*.sql$
+Disallow: /*.log$
+
+# Allow specific files
+Allow: /uploads/
+Allow: /assets/
+
+# Sitemap location
+Sitemap: https://yourdomain.com/sitemap.xml

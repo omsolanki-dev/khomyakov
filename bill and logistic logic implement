@@ -1,0 +1,92 @@
+# Implementation Plan: GST Invoicing & Shiprocket Integration
+
+This plan outlines the steps to upgrade the eCommerce system to support HSN-based GST billing, auto-invoice generation, and Shiprocket logistics integration.
+
+## User Review Required
+
+> [!IMPORTANT]
+> - **Shiprocket Credentials**: You will need to provide Shiprocket API email and password in the Admin Settings once implemented.
+> - **Brand Details**: GSTIN and Business Address must be configured in Admin Settings for correct invoice generation.
+> - **HSN Codes**: You will need to update existing products with their respective HSN codes and GST rates.
+
+## Proposed Changes
+
+### 1. Database Schema Updates
+Add necessary columns to `products`, `orders`, and `order_items` tables to store GST data and snapshot values.
+
+#### [MODIFY] `database.sql` (and execute ALTER queries)
+- `products`: `hsn_code`, `gst_rate`, `price_inclusive`, `weight_grams`
+- `orders`: `shipping_taxable`, `shipping_gst`, `shipping_price_inclusive`, `delivery_estimate`, `customer_state_code`, `shiprocket_order_id`, `tracking_id`, `courier_name`, `awb_number`, `invoice_number`
+- `order_items`: `hsn_code`, `gst_rate`, `taxable_value`, `gst_amount`, `cgst`, `sgst`, `igst`, `price_inclusive`
+- `user_addresses`: `state_code`
+
+### 2. Core Logic & Helpers
+Create a helper for GST calculations and state-based tax logic.
+
+#### [NEW] `includes/gst-helpers.php`
+- `calculateGST($price, $gstRate)` function.
+- `getTaxSplit($gstAmount, $customerState, $storeState)` function.
+- `numberToWords($number)` for invoice footer.
+
+### 3. Admin Panel Enhancements
+Update product management and order details to handle GST and Shipping.
+
+#### [MODIFY] [admin/products.php](file:///c:/xampp/htdocs/clothing-brand-website/admin/products.php)
+- Add HSN Code, GST Rate, and Weight (grams) fields.
+- Ensure `price` is treated as inclusive.
+
+#### [MODIFY] [admin/settings.php](file:///c:/xampp/htdocs/clothing-brand-website/admin/settings.php)
+- Add fields for Store GSTIN, Store Address, Store State & Code.
+- Add Shiprocket API credentials (email, password) and Pickup Location ID.
+
+#### [MODIFY] [admin/order-details.php](file:///c:/xampp/htdocs/clothing-brand-website/admin/order-details.php)
+- Add "Download Invoice" button.
+- Add "Create Shipment" (Shiprocket) button.
+- Display tracking info.
+
+### 4. Checkout & Order Flow
+Revamp the checkout experience with dynamic calculations.
+
+#### [MODIFY] [checkout.php](file:///c:/xampp/htdocs/clothing-brand-website/checkout.php)
+- Replace state input with a predefined India state dropdown (Name + GST Code).
+- Implement dynamic pincode validation (6 digits).
+- Add JavaScript to fetch shipping rates/EDD on pincode change.
+- Calculate and store GST snapshots during order creation.
+- Generate unique invoice number (KH-XXXX).
+
+#### [NEW] `get-shipping-rates.php`
+- Endpoint for AJAX requests from checkout.
+- Interface with Shiprocket API to get rates and EDD.
+- Provide fallback rates (₹80 same state / ₹120 different state) if API fails.
+
+### 5. Invoice System
+Generate dynamic PDF invoices using Dompdf.
+
+#### [NEW] `generate-invoice.php`
+- Dynamic PDF generation with brand logo, GSTIN, and tax breakdown.
+
+#### [MODIFY] [account.php](file:///c:/xampp/htdocs/clothing-brand-website/account.php)
+- Allow customers to download invoices from "My Orders".
+
+### 6. Shiprocket Integration
+Automate shipping creation and tracking.
+
+#### [NEW] `includes/shiprocket-api.php`
+- Shiprocket API wrapper (Auth, Create Order, Track).
+
+#### [NEW] `shiprocket-webhook.php`
+- Handle status updates (Picked, In Transit, Delivered).
+
+## Verification Plan
+
+### Automated Tests
+- Run `composer require dompdf/dompdf`.
+- Test Shiprocket API connectivity.
+- Verify GST splitting logic for same-state vs inter-state.
+
+### Manual Verification
+1. Test Pincode input: Verify dynamic shipping charge and delivery date updates.
+2. Test State dropdown: Verify GST calculation changes (CGST/SGST vs IGST) based on selected state code.
+3. Place orders for Gujarat (Local) and Karnataka (IGST).
+4. Verify Shiprocket order creation in Shiprocket Dashboard.
+5. Verify PDF invoice contains "Place of Supply" and correct tax breakdown.

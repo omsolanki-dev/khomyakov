@@ -1,0 +1,12 @@
+.env
+vendor/
+node_modules/
+logs/*.log
+*.log
+email-log.txt
+test_rates_out.txt
+test_shiprocket_order_out.txt
+backups/
+scratch/
+.DS_Store
+Thumbs.db

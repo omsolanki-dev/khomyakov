@@ -1,0 +1,15 @@
+{
+    "require": {
+        "vlucas/phpdotenv": "^5.5",
+        "google/apiclient": "2.15",
+        "dompdf/dompdf": "^3.1"
+    },
+    "autoload": {
+        "files": [
+            "includes/rate-limiter.php",
+            "includes/backup-functions.php",
+            "includes/stock-functions.php",
+            "includes/logger.php"
+        ]
+    }
+}
